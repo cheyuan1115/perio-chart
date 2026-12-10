@@ -58,7 +58,7 @@
   td.lab{background:var(--ylab);font-size:11.5px}
   td.pre{background:var(--ypre)}
   td.tlab{background:var(--tlab)}
-  td.tnum{background:var(--tnum);cursor:pointer}
+  td.tnum{background:var(--tnum);cursor:default;user-select:none}
   td.nlab{background:var(--nlab)}
   td.ndat{background:var(--ndat)}
   td.ndat input.c{font-size:11px}      /* Note 格只有 3 欄寬，字小一點才塞得下 */
@@ -180,7 +180,7 @@
         <select id="pSex"><option value=""></option><option>男</option><option>女</option></select></div>
       <div class="fld"><label>年齡</label><input id="pAge"></div>
     </div>
-    <h3>缺牙（點齒號打叉，兩張表共用；打叉的牙不列入分母）</h3>
+    <h3>缺牙（只能在這一頁改；點齒號打叉，兩張表共用，打叉的牙不列入分母）</h3>
     <div class="row" id="pickUp"></div>
     <div class="row" id="pickLo"></div>
     <div class="quick">
@@ -330,7 +330,7 @@ function mobRows(teeth){
          `<tr><td>術後</td>${cells('post','')}</tr>`;
 }
 const toothRow = teeth => '<tr><td class="tlab" colspan="3">Tooth</td>' +
-  teeth.map(t => `<td class="tnum${eg3(teeth,t)}" colspan="3" data-tooth="${t}">${t}</td>`).join('') + '</tr>';
+  teeth.map(t => `<td class="tnum${eg3(teeth,t)}" colspan="3" data-tooth="${t}" title="缺牙請回第一頁「基本資料・缺牙」修改">${t}</td>`).join('') + '</tr>';
 const noteRow = teeth => '<tr><td class="nlab" colspan="3">Note</td>' +
   teeth.map(t => `<td class="ndat${eg3(teeth,t)}" colspan="3" data-t="${t}">${inp('note|'+t,'maxlength="12"')}</td>`).join('') + '</tr>';
 
@@ -365,7 +365,7 @@ function archP(b, teeth, outer, inner){
   const row = (side, label) => `<tr><td class="lab">${label}</td>` +
     teeth.map(t => SURF(t).map((s,i) => `<td class="pq${eg(teeth,t,i)}" data-t="${t}" data-k="${b}|${t}|${side}|${s}"></td>`).join('')).join('') + '</tr>';
   return '<table>' + colsP() + row(lower ? 'I' : 'B', outer) +
-    '<tr><td class="tlab">Tooth</td>' + teeth.map(t => `<td class="tnum${eg3(teeth,t)}" colspan="3" data-tooth="${t}">${t}</td>`).join('') + '</tr>' +
+    '<tr><td class="tlab">Tooth</td>' + teeth.map(t => `<td class="tnum${eg3(teeth,t)}" colspan="3" data-tooth="${t}" title="缺牙請回第一頁「基本資料・缺牙」修改">${t}</td>`).join('') + '</tr>' +
     row(lower ? 'B' : 'I', inner) + '</table>';
 }
 function buildP(){
@@ -472,10 +472,11 @@ document.addEventListener('click', e => {
   const q = e.target.closest('[data-q]');
   if(q){ S.missing = q.dataset.q === 'none' ? [] : q.dataset.q === 'wisdom' ? [18,28,38,48] : [...UPPER,...LOWER];
          renderAll(); save(); return; }
-  const tb = e.target.closest('.tbtn'), tn = e.target.closest('td.tnum');
-  const t = tb ? +tb.dataset.t : tn ? +tn.dataset.tooth : null;
-  if(t !== null){ const i = S.missing.indexOf(t); i < 0 ? S.missing.push(t) : S.missing.splice(i,1);
-                  renderAll(); save(); }
+  /* 缺牙只在第一頁改：表格上的齒號不可點，免得填表時誤點把牙弄不見 */
+  const tb = e.target.closest('.tbtn');
+  if(tb){ const t = +tb.dataset.t, i = S.missing.indexOf(t);
+          i < 0 ? S.missing.push(t) : S.missing.splice(i,1);
+          renderAll(); save(); }
 });
 let painting = null, lastPt = null;
 function paint(td){
