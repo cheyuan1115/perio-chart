@@ -59,8 +59,19 @@
   td.pre{background:var(--ypre)}
   td.tlab{background:var(--tlab)}
   td.tnum{background:var(--tnum);cursor:default;user-select:none}
+  /* 範例資料：整張表蓋浮水印，列印也會印出來，避免被當成真的紀錄 */
+  .sheet{position:relative}
+  .wm{display:none}
+  body.demo .wm{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;
+                pointer-events:none;z-index:5}
+  body.demo .wm span{transform:rotate(-28deg);font-size:52px;font-weight:800;letter-spacing:10px;
+                     color:rgba(0,0,0,.16);white-space:nowrap}
+  #demobar{display:none;align-items:center;gap:10px;margin:0 0 14px;padding:10px 14px;
+           border:1px solid #d9b25a;background:#fdf6e3;border-radius:8px;font-size:13px;color:#6b5420}
+  body.demo #demobar{display:flex}
   td.nlab{background:var(--nlab)}
   td.ndat{background:var(--ndat)}
+  td.ndat input{font-size:10px}
   td.ndat input.c{font-size:11px}      /* Note 格只有 3 欄寬，字小一點才塞得下 */
   td.hd{font-size:11.5px;line-height:1.15}
   td.sml{font-size:10px}
@@ -124,6 +135,7 @@
     #formA .ttl .l1,#formA .ttl .l2{font-size:17pt}
     #formA td{height:8.7mm;font-size:8.6pt}
     #formA td.lab{font-size:7.8pt}
+    #formA td.ndat input{font-size:6.6pt}    /* Note 欄只有三格寬，字要小才放得下 */
     #formA td.hd{font-size:8pt}
     #formA td.sml{font-size:7pt}
     #formA input.c{font-size:8.4pt;min-height:0}
@@ -166,12 +178,15 @@
   <label><input type="checkbox" id="autoAdv" checked> 自動跳格</label>
   <label><input type="checkbox" id="pA" checked> 印檢查表</label>
   <label><input type="checkbox" id="pP" checked> 印牙菌斑表</label>
+  <button id="demo">填入範例資料</button>
   <button id="reset">清空全部</button>
   <button id="print" class="primary">列印 / 另存 PDF</button>
 </div>
 
 <main>
   <section id="setup" class="panel on">
+    <div id="demobar">目前載入的是<b>範例資料</b>，兩張表都會印出「範例・非正式紀錄」浮水印。
+      要填真實病例請先按右上角「清空全部」。</div>
     <h3 style="margin-top:0">基本資料</h3>
     <div class="fields">
       <div class="fld"><label>患者姓名</label><input id="pName"></div>
@@ -194,7 +209,7 @@
     </div>
   </section>
 
-  <section id="formA" class="sheet">
+  <section id="formA" class="sheet"><div class="wm"><span>範例・非正式紀錄</span></div>
     <div class="ttl"><div class="l1">牙周病檢查紀錄表（版本A）</div><div class="l2">Periodontal Chart（術前、術後合併填寫）</div></div>
     <table id="hdrA"></table>
     <table class="gaprow"><tr><td></td></tr></table>
@@ -210,7 +225,7 @@
     </div>
   </section>
 
-  <section id="formP" class="sheet">
+  <section id="formP" class="sheet"><div class="wm"><span>範例・非正式紀錄</span></div>
     <div class="ttl"><div class="l1">牙菌斑控制紀錄表</div><div class="l2">Plaque Control Record（至少術前、術後各執行一次）</div></div>
     <table id="hdrP"></table>
     <div id="blocks"></div>
@@ -245,7 +260,7 @@ const colsP = () => '<colgroup>' + `<col style="width:${pct(9.5,P_TOTAL)}">`
 const emptyA = () => ({pre:{date:'',doctor:''}, post:{date:'',doctor:''},
                        pd:{}, mob:{}, fur:{}, note:{},
                        stats:{auto:true, denom:'deep', total:'', deep:'', improved:'', rate:''}});
-const blank = () => ({patient:{name:'',id:'',sex:'',age:''}, missing:[], view:'setup', autoAdv:true, bw:false,
+const blank = () => ({patient:{name:'',id:'',sex:'',age:''}, missing:[], view:'setup', autoAdv:true, bw:false, demo:false,
                       A:emptyA(), P:{visits:[0,1,2].map(()=>({doctor:'',date:'',marks:[]}))}});
 let S = blank();
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
@@ -260,6 +275,7 @@ function load(){
     o.missing = o.missing || []; o.view = o.view || 'setup';
     if(o.autoAdv === undefined) o.autoAdv = true;
     if(o.bw === undefined) o.bw = false;
+    o.demo = !!o.demo;
     return o;
   }catch(e){ return null; }
 }
@@ -355,7 +371,8 @@ function buildA(){
     'Note：　治療前總齒數 <input id="stTotal">　；　治療前囊袋≧5mm齒數 <input id="stDeep"><br>' +
     '　　　　治療後至少一個部位改善2mm齒數 <input id="stImp">　；　改善率 <input id="stRate"> %' +
     '<span class="noprint">　　分母 <select id="stDenom">' +
-    '<option value="deep">囊袋≧5mm齒數</option><option value="total">總齒數</option></select>' +
+    '<option value="deep">囊袋≧5mm齒數（改善齒數同樣只計深袋齒）</option>' +
+    '<option value="total">總齒數（改善齒數計全部牙）</option></select>' +
     ' <label style="font-size:12px"><input type="checkbox" id="stAuto" checked> 自動計算</label></span>';
 }
 
@@ -439,19 +456,22 @@ function renderAll(){
 }
 function statsA(){
   const gone = new Set(S.missing), st = S.A.stats;
-  let total = 32 - S.missing.length, deep = 0, improved = 0;
+  let total = 32 - S.missing.length, deep = 0, improved = 0, improvedDeep = 0;
   [...UPPER, ...LOWER].filter(t => !gone.has(t)).forEach(t => {
     const pd = pdOf(t); let d = false, im = false;
     ['B','I'].forEach(side => [0,1,2].forEach(i => {
       const a = num(pd.pre[side][i]), b = num(pd.post[side][i]);
       if(a !== null){ if(a >= 5) d = true; if(b !== null && a - b >= 2) im = true; }
     }));
-    if(d) deep++; if(im) improved++;
+    if(d) deep++; if(im) improved++; if(d && im) improvedDeep++;
   });
   if(st.auto){
-    st.total = String(total); st.deep = String(deep); st.improved = String(improved);
-    const base = st.denom === 'deep' ? deep : total;
-    st.rate = base ? (improved / base * 100).toFixed(1) : '0.0';
+    /* 分母選「囊袋≧5mm齒數」時，分子也只算深袋齒，否則淺袋改善的牙會被算進去，
+       出現改善率 >100% 的怪數字（例：改善 21 顆 ÷ 深袋 15 顆 = 140%）。 */
+    const onDeep = st.denom === 'deep';
+    const imp = onDeep ? improvedDeep : improved, base = onDeep ? deep : total;
+    st.total = String(total); st.deep = String(deep); st.improved = String(imp);
+    st.rate = base ? (imp / base * 100).toFixed(1) : '0.0';
   }
   $('stTotal').value = st.total; $('stDeep').value = st.deep;
   $('stImp').value = st.improved; $('stRate').value = st.rate;
@@ -466,6 +486,65 @@ function show(v){
   ['setup','formA','formP'].forEach(x => $(x).classList.toggle('on', x === v));
   document.querySelectorAll('nav [data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === v));
   window.scrollTo(0,0);
+}
+
+/* ---------- 範例資料 ----------
+   產生一組「術前有牙周炎、術後改善」的合理數值，純粹拿來看版面與試列印。
+   固定亂數種子 → 每次按都一樣，方便比對列印結果。
+   一旦載入就掛上浮水印，清空全部才會解除。 */
+function rng(seed){ return () => (seed = seed * 1664525 + 1013904223 >>> 0) / 4294967296; }
+function fillDemo(){
+  const r = rng(20261211);
+  const pick = a => a[Math.floor(r() * a.length)];
+  S = blank(); S.demo = true;
+  S.missing = [18,28,38,48,46];                       /* 智齒拔掉＋46 缺牙 */
+  S.patient = {name:'範例', id:'X000000000', sex:'男', age:'54'};
+  S.A.pre  = {date:'115.01.06', doctor:'範例醫師'};
+  S.A.post = {date:'115.04.14', doctor:'範例醫師'};
+
+  const gone = new Set(S.missing);
+  const NR = new Set([17, 26, 47]);                   /* 治療反應不佳的牙 */
+  [...UPPER, ...LOWER].filter(t => !gone.has(t)).forEach(t => {
+    const n = t % 10, molar = n >= 6, premolar = n === 4 || n === 5;
+    const pd = pdOf(t);
+    ['B','I'].forEach(side => [0,1,2].forEach(i => {
+      const inter = i !== 1;                           /* i=1 是中央，0/2 是鄰接面 */
+      /* 術前：臼齒最深，鄰接面比中央深 1–2mm */
+      let a = molar ? (inter ? pick([5,6,6,7]) : pick([3,4,4]))
+            : premolar ? (inter ? pick([4,5,5]) : pick([3,3,4]))
+            : (inter ? pick([3,4,4]) : pick([2,3,3]));
+      if(side === 'I' && molar) a = Math.min(8, a + (r() < .35 ? 1 : 0));   /* 腭／舌側略深 */
+      /* 術後：深袋降 2–3mm，淺的降 0–1mm，不低於 2mm。
+         NR 這幾顆是「治療反應不佳」，整顆每一面都只降 1mm —— 改善與否是以「整顆牙
+         有沒有任一面降 ≥2mm」判定，所以隨機挑單一面變差沒用，一定要整顆壓住，
+         否則 12 個測點幾乎必有一面達標，改善率永遠是 100%。 */
+      const d0 = a >= 6 ? pick([2,3,3]) : a >= 5 ? pick([2,2,3]) : a >= 4 ? pick([1,1,2]) : pick([0,1]);
+      const drop = NR.has(t) ? Math.min(1, d0) : d0;
+      pd.pre[side][i] = String(a);
+      pd.post[side][i] = String(Math.max(2, a - drop));
+    }));
+    /* 動搖度：固定幾顆，上下顎都有，確保這兩列的版面都看得到 */
+    const MOB = {17:2, 16:2, 26:1, 27:1, 47:2, 37:1, 36:2};
+    if(MOB[t]) S.A.mob[t] = {pre:String(MOB[t]), post:String(MOB[t] - 1)};
+    /* 根分叉：有分叉的臼齒才填 */
+    if(FUR[t]){ const f = S.A.fur[t] = {pre:{}, post:{}};
+      Object.keys(FUR[t]).forEach(i => { const g = pick(['I','I','II','0']);
+        f.pre[i] = g; f.post[i] = g === 'II' ? 'I' : g === 'I' ? pick(['0','I']) : '0'; }); }
+  });
+  S.A.note['16'] = '根尖'; S.A.note['36'] = '搖動';
+
+  /* 牙菌斑：術前髒（約七成面），術後乾淨（約一成五） */
+  const visits = [{date:'115.01.06', doctor:'範例醫師', p:.70},
+                  {date:'115.04.14', doctor:'範例醫師', p:.15}];
+  visits.forEach((v, b) => {
+    S.P.visits[b].date = v.date; S.P.visits[b].doctor = v.doctor;
+    [...UPPER, ...LOWER].filter(t => !gone.has(t)).forEach(t =>
+      ['B','I'].forEach(side => ['M','C','D'].forEach(su => {
+        if(r() < v.p) S.P.visits[b].marks.push(`${b}|${t}|${side}|${su}`);
+      })));
+  });
+  document.body.classList.add('demo');
+  renderAll(); save(); show('formA');
 }
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if(go) return show(go.dataset.go);
@@ -549,12 +628,22 @@ $('reset').onclick = () => {
   if(!armed){ armed = true; $('reset').textContent = '確定清空？再按一次';
               setTimeout(() => { armed = false; $('reset').textContent = '清空全部'; }, 4000); return; }
   armed = false; $('reset').textContent = '清空全部';
-  S = blank(); renderAll(); save(); show('setup');
+  S = blank(); document.body.classList.remove('demo');
+  renderAll(); save(); show('setup');
+};
+let demoArmed = false;
+$('demo').onclick = () => {
+  const dirty = S.demo || S.patient.name || Object.keys(S.A.pd).length || S.P.visits.some(v => v.marks.length);
+  if(dirty && !demoArmed){ demoArmed = true; $('demo').textContent = '會蓋掉目前內容，再按一次';
+    setTimeout(() => { demoArmed = false; $('demo').textContent = '填入範例資料'; }, 4000); return; }
+  demoArmed = false; $('demo').textContent = '填入範例資料';
+  fillDemo();
 };
 
 /* ---------- 起動 ---------- */
 buildPicker(); buildA(); buildP();
 const prev = load(); if(prev) S = prev;
+document.body.classList.toggle('demo', !!S.demo);
 $('autoAdv').checked = S.autoAdv;
 $('autoAdv').onchange = e => { S.autoAdv = e.target.checked; save(); };
 $('stAuto').onchange  = e => { S.A.stats.auto = e.target.checked; statsA(); save(); };
