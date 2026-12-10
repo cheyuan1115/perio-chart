@@ -7,16 +7,16 @@
 <style>
   /* 色票與版面全部照健保原始 xlsx：A4 直式、fitToPage 70%／77% */
   :root{
-    --purple:#800080;   /* 標題 */
-    --ylab:#FFFF99;     /* Mobility / Furcation / Buccal … 列標籤 */
-    --ypre:#FFFFCC;     /* 術前列 */
-    --tlab:#FF8080;     /* Tooth 標籤 */
-    --tnum:#FF99CC;     /* 齒號 */
-    --nlab:#99CCFF;     /* Note 標籤 */
-    --ndat:#CCCCFF;     /* Note 資料格 */
-    --mark:#D8232F;     /* 有牙菌斑 */
-    --gone:#D9D9D9;     /* 缺牙 */
-    --line:#808080;
+    /* 全灰階：等於原檔那些底色用黑白印表機印出來的濃淡 */
+    --ylab:#E2E2E2;     /* Mobility / Furcation / Buccal … 列標籤 */
+    --ypre:#F7F7F7;     /* 術前列 */
+    --tlab:#A6A6A6;     /* Tooth 標籤 */
+    --tnum:#BFBFBF;     /* 齒號 */
+    --nlab:#C7C7C7;     /* Note 標籤 */
+    --ndat:#D8D8D8;     /* Note 資料格 */
+    --gone:#9E9E9E;     /* 缺牙 */
+    --hair:#9a9a9a;     /* 同一顆牙之間的細線 */
+    --edge:#000;        /* 牙與牙之間、外框的粗線 */
     --ink:#000;
   }
   *{box-sizing:border-box}
@@ -42,13 +42,17 @@
   /* ---------- 紙張 ---------- */
   .sheet{display:none;background:#fff;width:1040px;padding:16px 18px;box-shadow:0 1px 4px rgba(0,0,0,.14)}
   .sheet.on{display:block}
-  .ttl{text-align:center;color:var(--purple);font-weight:700;line-height:1.25;padding:10px 0 12px}
+  .ttl{text-align:center;color:#000;font-weight:700;line-height:1.25;padding:8px 0 10px}
   .ttl .l1{font-size:25px}
   .ttl .l2{font-size:25px}
 
   table{border-collapse:collapse;table-layout:fixed;width:100%}
-  td{border:1px solid var(--line);padding:0;text-align:center;vertical-align:middle;
-     font-size:12.5px;height:25px;color:var(--ink);overflow:hidden}
+  td{border:1px solid var(--hair);padding:0;text-align:center;vertical-align:middle;
+     font-size:12.5px;height:29px;color:var(--ink);overflow:hidden}
+  td.tb{border-left:1.5px solid var(--edge)}        /* 每顆牙的第一格＝牙與牙的分界 */
+  td.te{border-right:1.5px solid var(--edge)}       /* 最後一顆牙的右邊 */
+  tr>td:first-child{border-left:1.5px solid var(--edge)}
+  table{border-top:1.5px solid var(--edge);border-bottom:1.5px solid var(--edge)}
   td.lab{background:var(--ylab)}
   td.pre{background:var(--ypre)}
   td.tlab{background:var(--tlab)}
@@ -72,10 +76,13 @@
   td.pq{cursor:pointer;position:relative}
   td.pq.on::after{content:"✓";position:absolute;inset:0;display:flex;align-items:center;
                   justify-content:center;font-size:13px;font-weight:700;color:#000;line-height:1}
+  /* 區塊之間是留白，不是格線（原檔那兩列是空白列） */
+  table.spacer,table.gaprow{border:0}
   .spacer{height:8px;border:0}
-  .gaprow td{border:0;height:22px}
+  .gaprow td{border:0!important;height:22px}
+  table.spacer td{border:0!important}
 
-  .notebox{border:1px solid var(--line);margin-top:9px;padding:8px 12px;font-size:12.5px;line-height:2.2}
+  .notebox{border:1.5px solid var(--edge);margin-top:9px;padding:8px 12px;font-size:12.5px;line-height:2.2}
   .notebox input{width:62px;border:0;border-bottom:1px solid #333;text-align:center;
                  font:12.5px inherit;font-family:inherit;background:transparent;outline:none}
   .notebox input:focus{background:#cfe2ff}
@@ -98,14 +105,6 @@
   .legend{font-size:11.5px;color:#667;margin-top:10px;display:flex;gap:14px;flex-wrap:wrap}
   .sw{display:inline-block;width:11px;height:11px;border:1px solid #bbb;vertical-align:-1px;margin-right:4px}
 
-  /* ---------- 黑白（螢幕預覽用，和列印結果一致） ---------- */
-  body.bw .ttl{color:#000}
-  body.bw td.lab,body.bw td.pre,body.bw td.tlab,body.bw td.tnum,
-  body.bw td.nlab,body.bw td.ndat{background:#fff}
-  body.bw td.gone{background:#ebebeb!important}
-  body.bw td.tnum.gone::after{
-     background:linear-gradient(to top right,transparent 47%,#000 47%,#000 53%,transparent 53%),
-                linear-gradient(to bottom right,transparent 47%,#000 47%,#000 53%,transparent 53%)}
 
   /* ---------- 列印：A4 直式，照原檔比例，純黑白 ---------- */
   @page{ size:A4 portrait; margin:12mm 11mm 10mm 13mm; }
@@ -117,30 +116,30 @@
     .sheet.skip{display:none!important}
     .sheet + .sheet{page-break-before:always}
     /* 原檔：版本A 縮 70%、牙菌斑縮 77%，列高 34.5pt／28.5pt */
-    #formA .ttl{padding:0 0 5px}
-    #formA .ttl .l1,#formA .ttl .l2{font-size:17.5pt}
-    #formA td{height:8.3mm;font-size:8.4pt}
+    #formA .ttl{padding:0 0 7px;line-height:1.4}
+    #formA .ttl .l1,#formA .ttl .l2{font-size:17pt}
+    #formA td{height:8.9mm;font-size:8.6pt}
     #formA td.hd{font-size:8pt}
     #formA td.sml{font-size:7pt}
     #formA input.c{font-size:8.4pt;min-height:0}
     #formA td.ndat input.c{font-size:6.8pt}
     #formA .notebox{font-size:8.4pt;line-height:2.1;margin-top:6px}
     #formA .notebox input{font-size:8.4pt}
-    #formP .ttl{padding:0 0 6px}
-    #formP .ttl .l1,#formP .ttl .l2{font-size:19pt}
-    #formP td{height:7.6mm;font-size:9.2pt}
+    #formP .ttl{padding:0 0 10px;line-height:1.45}
+    #formP .ttl .l1,#formP .ttl .l2{font-size:18pt}
+    #formP td{height:8.6mm;font-size:9.4pt}
     #formP td.hd{font-size:8.6pt}
     #formP input.c{font-size:9.2pt;min-height:0}
-    #formP .spacer{height:2.4mm}
+    #formP .spacer{height:2.8mm}
     #formP .gaprow td{height:5.5mm}
-    td{border-color:#000}
+    td{border-color:var(--hair)}
+    td.tb{border-left-color:#000}
+    td.te{border-right-color:#000}
+    tr>td:first-child{border-left-color:#000}
     input.c:focus{background:transparent;box-shadow:none}
     td.deep input.c,td.imp input.c{color:#000;font-weight:400}
-    /* 印表機是黑白的 → 底色全部拿掉，只留黑框黑字 */
-    .ttl{color:#000!important}
-    td.lab,td.pre,td.tlab,td.tnum,td.nlab,td.ndat{background:#fff!important}
-    td.pq.on::after{font-size:8.5pt}             /* 有牙菌斑：打勾 */
-    td.gone{background:#ebebeb!important}        /* 缺牙：淡灰＋齒號打叉 */
+    td.pq.on::after{font-size:9pt}               /* 有牙菌斑：打勾 */
+    td.gone{background:var(--gone)!important}    /* 缺牙：深灰＋齒號打叉 */
     td.tnum.gone::after{
        background:linear-gradient(to top right,transparent 47%,#000 47%,#000 53%,transparent 53%),
                   linear-gradient(to bottom right,transparent 47%,#000 47%,#000 53%,transparent 53%)!important}
@@ -158,7 +157,6 @@
   </nav>
   <span class="grow"></span>
   <label><input type="checkbox" id="autoAdv" checked> 自動跳格</label>
-  <label><input type="checkbox" id="bw"> 黑白顯示</label>
   <label><input type="checkbox" id="pA" checked> 印檢查表</label>
   <label><input type="checkbox" id="pP" checked> 印牙菌斑表</label>
   <button id="reset">清空全部</button>
@@ -274,6 +272,9 @@ function setA(k, v){ const p = k.split('|');
   else if(p[0]==='note') S.A.note[p[1]] = v; }
 const num = v => { const n = parseFloat(String(v).trim()); return isNaN(n) ? null : n; };
 const inp = (k, extra) => `<input class="c" data-k="${k}" ${extra||''} spellcheck="false">`;
+/* 每顆牙第一格畫粗左線、整列最後一格畫粗右線，和原檔的框線粗細一致 */
+const eg = (teeth, t, i) => (i === 0 ? ' tb' : '') + (t === teeth[teeth.length-1] && i === 2 ? ' te' : '');
+const eg3 = (teeth, t) => ' tb' + (t === teeth[teeth.length-1] ? ' te' : '');
 
 /* ---------- 版本A ---------- */
 function furSegs(teeth){                     /* 沒有根分叉的連續齒合併成一塊，和原檔一樣 */
@@ -288,13 +289,13 @@ function furSegs(teeth){                     /* 沒有根分叉的連續齒合�
 function furRows(teeth, first){
   /* first:'lbl' → 字母列在上（上顎）；'val' → 字母列在下（下顎） */
   const segs = furSegs(teeth);
-  const lblRow = seg => SURF(seg.t).map((s,i) => `<td class="sml">${(FUR[seg.t]||{})[i] || ''}</td>`).join('');
+  const lblRow = seg => SURF(seg.t).map((s,i) => `<td class="sml${eg(teeth,seg.t,i)}">${(FUR[seg.t]||{})[i] || ''}</td>`).join('');
   const valRow = (seg, when, cls) => SURF(seg.t).map((s,i) => {
       const site = (FUR[seg.t]||{})[i];
-      return `<td class="${cls}" data-t="${seg.t}">` + (site ? inp(`fur|${seg.t}|${when}|${i}`, 'maxlength="3" data-adv="1"') : '') + '</td>';
+      return `<td class="${cls}${eg(teeth,seg.t,i)}" data-t="${seg.t}">` + (site ? inp(`fur|${seg.t}|${when}|${i}`, 'maxlength="3" data-adv="1"') : '') + '</td>';
     }).join('');
   const build = (kind, when, cls, isFirst) => segs.map(seg => {
-      if(seg.m) return isFirst ? `<td rowspan="3" colspan="${seg.m*3}"></td>` : '';
+      if(seg.m) return isFirst ? `<td class="tb" rowspan="3" colspan="${seg.m*3}"></td>` : '';
       return kind === 'lbl' ? lblRow(seg) : valRow(seg, when, cls);
     }).join('');
   const L = ['<td></td>', build('lbl','', '', first === 'lbl')];
@@ -308,7 +309,7 @@ function furRows(teeth, first){
 function pdRows(teeth, side, label, lower){
   const cells = (when, cls) => teeth.map(t => SURF(t).map((s,i) => {
       const face = side === 'B' ? '頰側' : (lower ? '舌側' : '腭側');
-      return `<td class="${cls}" data-t="${t}">` +
+      return `<td class="${cls}${eg(teeth,t,i)}" data-t="${t}">` +
              inp(`pd|${t}|${when}|${side}|${i}`, `maxlength="3" data-adv="1" title="${t} ${face}${({M:'近心',C:'中央',D:'遠心'})[s]} PD"`) + '</td>';
     }).join('')).join('');
   return `<tr><td class="lab" rowspan="2">${label}</td><td class="lab" rowspan="2">Probing<br>Depth</td>` +
@@ -317,14 +318,14 @@ function pdRows(teeth, side, label, lower){
 }
 function mobRows(teeth){
   const cells = (when, cls) => teeth.map(t =>
-    `<td class="${cls}" colspan="3" data-t="${t}">${inp(`mob|${t}|${when}`,'maxlength="3" data-adv="1"')}</td>`).join('');
+    `<td class="${cls}${eg3(teeth,t)}" colspan="3" data-t="${t}">${inp(`mob|${t}|${when}`,'maxlength="3" data-adv="1"')}</td>`).join('');
   return `<tr><td class="lab" rowspan="2" colspan="2">Mobility</td><td class="pre">術前</td>${cells('pre','pre')}</tr>` +
          `<tr><td>術後</td>${cells('post','')}</tr>`;
 }
 const toothRow = teeth => '<tr><td class="tlab" colspan="3">Tooth</td>' +
-  teeth.map(t => `<td class="tnum" colspan="3" data-tooth="${t}">${t}</td>`).join('') + '</tr>';
+  teeth.map(t => `<td class="tnum${eg3(teeth,t)}" colspan="3" data-tooth="${t}">${t}</td>`).join('') + '</tr>';
 const noteRow = teeth => '<tr><td class="nlab" colspan="3">Note</td>' +
-  teeth.map(t => `<td class="ndat" colspan="3" data-t="${t}">${inp('note|'+t,'maxlength="12"')}</td>`).join('') + '</tr>';
+  teeth.map(t => `<td class="ndat${eg3(teeth,t)}" colspan="3" data-t="${t}">${inp('note|'+t,'maxlength="12"')}</td>`).join('') + '</tr>';
 
 function buildA(){
   $('hdrA').innerHTML = '<colgroup>' +
@@ -355,9 +356,9 @@ function buildA(){
 function archP(b, teeth, outer, inner){
   const lower = teeth === LOWER;
   const row = (side, label) => `<tr><td class="lab">${label}</td>` +
-    teeth.map(t => SURF(t).map(s => `<td class="pq" data-t="${t}" data-k="${b}|${t}|${side}|${s}"></td>`).join('')).join('') + '</tr>';
+    teeth.map(t => SURF(t).map((s,i) => `<td class="pq${eg(teeth,t,i)}" data-t="${t}" data-k="${b}|${t}|${side}|${s}"></td>`).join('')).join('') + '</tr>';
   return '<table>' + colsP() + row(lower ? 'I' : 'B', outer) +
-    '<tr><td class="tlab">Tooth</td>' + teeth.map(t => `<td class="tnum" colspan="3" data-tooth="${t}">${t}</td>`).join('') + '</tr>' +
+    '<tr><td class="tlab">Tooth</td>' + teeth.map(t => `<td class="tnum${eg3(teeth,t)}" colspan="3" data-tooth="${t}">${t}</td>`).join('') + '</tr>' +
     row(lower ? 'B' : 'I', inner) + '</table>';
 }
 function buildP(){
@@ -548,9 +549,6 @@ buildPicker(); buildA(); buildP();
 const prev = load(); if(prev) S = prev;
 $('autoAdv').checked = S.autoAdv;
 $('autoAdv').onchange = e => { S.autoAdv = e.target.checked; save(); };
-$('bw').checked = S.bw;
-document.body.classList.toggle('bw', S.bw);
-$('bw').onchange = e => { S.bw = e.target.checked; document.body.classList.toggle('bw', S.bw); save(); };
 $('stAuto').onchange  = e => { S.A.stats.auto = e.target.checked; statsA(); save(); };
 $('stDenom').onchange = e => { S.A.stats.denom = e.target.value; statsA(); save(); };
 renderAll();
