@@ -46,14 +46,16 @@
   .ttl .l1{font-size:25px}
   .ttl .l2{font-size:25px}
 
-  table{border-collapse:collapse;table-layout:fixed;width:100%}
+  /* 原檔印出來的表格寬度約 168mm（129.875 字元 × 70%／117.5 × 77%），
+     不是占滿整個可列印區，兩邊要留白 */
+  table{border-collapse:collapse;table-layout:fixed;width:90.3%;margin-left:auto;margin-right:auto}
   td{border:1px solid var(--hair);padding:0;text-align:center;vertical-align:middle;
      font-size:12.5px;height:29px;color:var(--ink);overflow:hidden}
   td.tb{border-left:1.5px solid var(--edge)}        /* 每顆牙的第一格＝牙與牙的分界 */
   td.te{border-right:1.5px solid var(--edge)}       /* 最後一顆牙的右邊 */
   tr>td:first-child{border-left:1.5px solid var(--edge)}
   table{border-top:1.5px solid var(--edge);border-bottom:1.5px solid var(--edge)}
-  td.lab{background:var(--ylab)}
+  td.lab{background:var(--ylab);font-size:11.5px}
   td.pre{background:var(--ypre)}
   td.tlab{background:var(--tlab)}
   td.tnum{background:var(--tnum);cursor:pointer}
@@ -62,6 +64,7 @@
   td.ndat input.c{font-size:11px}      /* Note 格只有 3 欄寬，字小一點才塞得下 */
   td.hd{font-size:11.5px;line-height:1.15}
   td.sml{font-size:10px}
+  td.psl{font-size:11.5px}
   td.gone{background:var(--gone)!important}
   td.tnum.gone{position:relative;color:#777}
   td.tnum.gone::after{content:"";position:absolute;inset:0;
@@ -82,7 +85,7 @@
   .gaprow td{border:0!important;height:22px}
   table.spacer td{border:0!important}
 
-  .notebox{border:1.5px solid var(--edge);margin-top:9px;padding:8px 12px;font-size:12.5px;line-height:2.2}
+  .notebox{border:1.5px solid var(--edge);width:90.3%;margin-left:auto;margin-right:auto;margin-top:9px;padding:8px 12px;font-size:12.5px;line-height:2.2}
   .notebox input{width:62px;border:0;border-bottom:1px solid #333;text-align:center;
                  font:12.5px inherit;font-family:inherit;background:transparent;outline:none}
   .notebox input:focus{background:#cfe2ff}
@@ -113,12 +116,14 @@
     #topbar,.panel,.legend,.noprint{display:none!important}
     main{padding:0;display:block;gap:0}
     .sheet{display:block!important;width:100%;padding:0;box-shadow:none}
+    .sheet table,.sheet .notebox{width:168mm;margin-left:auto;margin-right:auto}
     .sheet.skip{display:none!important}
     .sheet + .sheet{page-break-before:always}
     /* 原檔：版本A 縮 70%、牙菌斑縮 77%，列高 34.5pt／28.5pt */
     #formA .ttl{padding:0 0 7px;line-height:1.4}
     #formA .ttl .l1,#formA .ttl .l2{font-size:17pt}
     #formA td{height:8.9mm;font-size:8.6pt}
+    #formA td.lab{font-size:7.8pt}
     #formA td.hd{font-size:8pt}
     #formA td.sml{font-size:7pt}
     #formA input.c{font-size:8.4pt;min-height:0}
@@ -128,6 +133,8 @@
     #formP .ttl{padding:0 0 10px;line-height:1.45}
     #formP .ttl .l1,#formP .ttl .l2{font-size:18pt}
     #formP td{height:8.6mm;font-size:9.4pt}
+    #formP td.lab{font-size:8.6pt}
+    #formP td.psl{font-size:8.3pt}
     #formP td.hd{font-size:8.6pt}
     #formP input.c{font-size:9.2pt;min-height:0}
     #formP .spacer{height:2.8mm}
@@ -374,7 +381,7 @@ function buildP(){
       '<table><colgroup>' + [14,18,13.5,18,31.5,15.75,6.75].map(u => `<col style="width:${pct(u,P_TOTAL)}">`).join('') + '</colgroup>' +
       `<tr><td class="hd">醫師姓名</td><td><input class="c" id="pDoc${b}" spellcheck="false"></td>` +
       `<td class="hd">執行日期</td><td><input class="c" id="pDate${b}" spellcheck="false"></td>` +
-      '<td>Plaque Score（牙菌斑指數）=</td>' + `<td id="pScore${b}"></td><td>%</td></tr></table>` +
+      '<td class="psl">Plaque Score（牙菌斑指數）=</td>' + `<td id="pScore${b}"></td><td>%</td></tr></table>` +
       '<table class="spacer"><tr><td class="spacer"></td></tr></table>' +
       archP(b, UPPER, 'Buccal', 'Palatal') +
       '<table class="spacer"><tr><td class="spacer"></td></tr></table>' +
