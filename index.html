@@ -183,6 +183,8 @@
   <button id="print" class="primary">列印 / 另存 PDF</button>
 </div>
 
+<datalist id="docs"><option value="陳麒元"></option><option value="洪景文"></option></datalist>
+
 <main>
   <section id="setup" class="panel on">
     <div id="demobar">目前載入的是<b>範例資料</b>，兩張表都會印出「範例・非正式紀錄」浮水印。
@@ -195,6 +197,13 @@
         <select id="pSex"><option value=""></option><option>男</option><option>女</option></select></div>
       <div class="fld"><label>年齡</label><input id="pAge"></div>
     </div>
+    <h3>醫師姓名（點一下把檢查表的術前／術後、牙菌斑表三次全部填好；個別欄位仍可自己改）</h3>
+    <div class="quick">
+      <button data-doc="陳麒元">陳麒元</button>
+      <button data-doc="洪景文">洪景文</button>
+      <button data-doc="">清掉醫師欄</button>
+    </div>
+
     <h3>缺牙（只能在這一頁改；點齒號打叉，兩張表共用，打叉的牙不列入分母）</h3>
     <div class="row" id="pickUp"></div>
     <div class="row" id="pickLo"></div>
@@ -209,7 +218,7 @@
     </div>
   </section>
 
-  <section id="formA" class="sheet"><div class="wm"><span>範例・非正式紀錄</span></div>
+  <section id="formA" class="sheet"><div class="wm"><span></span></div>
     <div class="ttl"><div class="l1">牙周病檢查紀錄表（版本A）</div><div class="l2">Periodontal Chart（術前、術後合併填寫）</div></div>
     <table id="hdrA"></table>
     <table class="gaprow"><tr><td></td></tr></table>
@@ -225,7 +234,7 @@
     </div>
   </section>
 
-  <section id="formP" class="sheet"><div class="wm"><span>範例・非正式紀錄</span></div>
+  <section id="formP" class="sheet"><div class="wm"><span></span></div>
     <div class="ttl"><div class="l1">牙菌斑控制紀錄表</div><div class="l2">Plaque Control Record（至少術前、術後各執行一次）</div></div>
     <table id="hdrP"></table>
     <div id="blocks"></div>
@@ -356,11 +365,11 @@ function buildA(){
     '<tr><td class="hd">患者姓名<br>Name</td><td><input class="c" id="hName" spellcheck="false"></td>' +
     '<td class="hd">身分證字號<br>ID</td><td><input class="c" id="hId" spellcheck="false"></td>' +
     '<td class="hd">術前日期</td><td><input class="c" id="aPreDate" spellcheck="false"></td>' +
-    '<td class="hd">術前<br>醫師姓名</td><td><input class="c" id="aPreDoc" spellcheck="false"></td></tr>' +
+    '<td class="hd">術前<br>醫師姓名</td><td><input class="c" id="aPreDoc" list="docs" spellcheck="false"></td></tr>' +
     '<tr><td class="hd">性別<br>Sex</td><td><input class="c" id="hSex" spellcheck="false"></td>' +
     '<td class="hd">年齡<br>Age</td><td><input class="c" id="hAge" spellcheck="false"></td>' +
     '<td class="hd">術後日期</td><td><input class="c" id="aPostDate" spellcheck="false"></td>' +
-    '<td class="hd">術後<br>醫師姓名</td><td><input class="c" id="aPostDoc" spellcheck="false"></td></tr>';
+    '<td class="hd">術後<br>醫師姓名</td><td><input class="c" id="aPostDoc" list="docs" spellcheck="false"></td></tr>';
 
   $('aUp').innerHTML = colsA() + mobRows(UPPER) + furRows(UPPER,'lbl') +
     pdRows(UPPER,'B','Buccal',false) + toothRow(UPPER) + pdRows(UPPER,'I','Palatal',false) + noteRow(UPPER);
@@ -396,7 +405,7 @@ function buildP(){
   for(let b = 0; b < 3; b++){
     h += '<table class="spacer"><tr><td class="spacer"></td></tr></table>' +
       '<table><colgroup>' + [14,18,13.5,18,31.5,15.75,6.75].map(u => `<col style="width:${pct(u,P_TOTAL)}">`).join('') + '</colgroup>' +
-      `<tr><td class="hd">醫師姓名</td><td><input class="c" id="pDoc${b}" spellcheck="false"></td>` +
+      `<tr><td class="hd">醫師姓名</td><td><input class="c" id="pDoc${b}" list="docs" spellcheck="false"></td>` +
       `<td class="hd">執行日期</td><td><input class="c" id="pDate${b}" spellcheck="false"></td>` +
       '<td class="psl">Plaque Score（牙菌斑指數）=</td>' + `<td id="pScore${b}"></td><td>%</td></tr></table>` +
       '<table class="spacer"><tr><td class="spacer"></td></tr></table>' +
@@ -548,6 +557,11 @@ function fillDemo(){
 }
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-go]'); if(go) return show(go.dataset.go);
+  const dc = e.target.closest('[data-doc]');
+  if(dc){ const n = dc.dataset.doc;
+          S.A.pre.doctor = S.A.post.doctor = n;
+          S.P.visits.forEach(v => v.doctor = n);
+          renderAll(); save(); return; }
   const q = e.target.closest('[data-q]');
   if(q){ S.missing = q.dataset.q === 'none' ? [] : q.dataset.q === 'wisdom' ? [18,28,38,48] : [...UPPER,...LOWER];
          renderAll(); save(); return; }
