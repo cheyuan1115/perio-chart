@@ -379,10 +379,9 @@ function buildA(){
   $('aNote').innerHTML =
     'Note：　治療前總齒數 <input id="stTotal">　；　治療前囊袋≧5mm齒數 <input id="stDeep"><br>' +
     '　　　　治療後至少一個部位改善2mm齒數 <input id="stImp">　；　改善率 <input id="stRate"> %' +
-    '<span class="noprint">　　分母 <select id="stDenom">' +
-    '<option value="deep">囊袋≧5mm齒數（改善齒數同樣只計深袋齒）</option>' +
-    '<option value="total">總齒數（改善齒數計全部牙）</option></select>' +
-    ' <label style="font-size:12px"><input type="checkbox" id="stAuto" checked> 自動計算</label></span>';
+    '<span class="noprint">　　<label style="font-size:12px">' +
+    '<input type="checkbox" id="stAuto" checked> 自動計算（改善率＝改善齒數÷深袋齒數，' +
+    '改善齒數只計深袋齒中至少一個部位改善≧2mm 的牙）</label></span>';
 }
 
 /* ---------- 牙菌斑 ---------- */
@@ -475,18 +474,15 @@ function statsA(){
     if(d) deep++; if(im) improved++; if(d && im) improvedDeep++;
   });
   if(st.auto){
-    /* 分母選「囊袋≧5mm齒數」時，分子也只算深袋齒，否則淺袋改善的牙會被算進去，
-       出現改善率 >100% 的怪數字（例：改善 21 顆 ÷ 深袋 15 顆 = 140%）。 */
-    const onDeep = st.denom === 'deep';
-    const imp = onDeep ? improvedDeep : improved, base = onDeep ? deep : total;
-    st.total = String(total); st.deep = String(deep); st.improved = String(imp);
-    st.rate = base ? (imp / base * 100).toFixed(1) : '0.0';
+    /* 改善率 = 改善齒數 ÷ 深袋齒數（使用者確認過的定義）。
+       分子同樣只計深袋齒：淺袋改善的牙若算進來，會出現 >100% 的數字。 */
+    st.total = String(total); st.deep = String(deep); st.improved = String(improvedDeep);
+    st.rate = deep ? (improvedDeep / deep * 100).toFixed(1) : '0.0';
   }
   $('stTotal').value = st.total; $('stDeep').value = st.deep;
   $('stImp').value = st.improved; $('stRate').value = st.rate;
-  $('stDenom').value = st.denom; $('stAuto').checked = st.auto;
+  $('stAuto').checked = st.auto;
   ['stTotal','stDeep','stImp','stRate'].forEach(id => $(id).readOnly = st.auto);
-  $('stDenom').disabled = !st.auto;
 }
 
 /* ---------- 事件 ---------- */
@@ -661,7 +657,6 @@ document.body.classList.toggle('demo', !!S.demo);
 $('autoAdv').checked = S.autoAdv;
 $('autoAdv').onchange = e => { S.autoAdv = e.target.checked; save(); };
 $('stAuto').onchange  = e => { S.A.stats.auto = e.target.checked; statsA(); save(); };
-$('stDenom').onchange = e => { S.A.stats.denom = e.target.value; statsA(); save(); };
 renderAll();
 show(S.view);
 </script>
