@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>牙周病紀錄表</title>
+<style>
+  :root{ --ink:#1b1f24; --line:#444; --soft:#c8ccd2; --mark:#d8232f; --gone:#d6d8db; }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font:14px/1.5 "PingFang TC","Microsoft JhengHei","Helvetica Neue",system-ui,sans-serif;color:var(--ink);background:#eef0f3;
+       -webkit-print-color-adjust:exact;print-color-adjust:exact}
+
+  /* ---------- 螢幕上的操作列 ---------- */
+  #topbar{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid #d8dce1;
+          padding:10px 18px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #topbar strong{font-size:15px;margin-right:6px}
+  nav{display:flex;gap:6px}
+  button{font:13px/1 inherit;font-family:inherit;padding:8px 13px;border:1px solid #cdd2d8;background:#fff;border-radius:7px;cursor:pointer}
+  button:hover{background:#f1f3f6}
+  button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  button.primary{background:#1a6fd4;color:#fff;border-color:#1a6fd4;font-size:14px;padding:9px 18px}
+  button.primary:hover{background:#1763bd}
+  .grow{flex:1}
+  #topbar label{font-size:13px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .hint{font-size:12px;color:#667}
+
+  main{padding:18px;display:flex;justify-content:center}
+  .panel,.sheet{background:#fff;border:1px solid #dde1e6;border-radius:10px;padding:20px 22px;width:100%;max-width:1180px}
+  .sheet{display:none}
+  .sheet.on{display:block}
+  .panel{display:none}
+  .panel.on{display:block}
+
+  h2{font-size:18px;margin:0 0 4px;text-align:center;letter-spacing:.5px}
+  h2 small{display:block;font-size:12px;font-weight:400;color:#555;margin-top:2px}
+  h3{font-size:13px;margin:18px 0 6px;color:#555;font-weight:600}
+
+  /* ---------- 基本資料 / 缺牙 ---------- */
+  .fields{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{font-size:12px;color:#666}
+  .fld input,.fld select{padding:7px 10px;border:1px solid #d2d6db;border-radius:6px;font:14px inherit;font-family:inherit;width:165px}
+  .arch-pick{margin:10px 0 4px}
+  .arch-pick .row{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+  .tbtn{width:48px;height:42px;border:1px solid #cdd2d8;border-radius:6px;background:#fff;font-size:14px;cursor:pointer;position:relative}
+  .tbtn.gone{background:#eceef0;color:#9aa0a7}
+  .tbtn.gone::after{content:"";position:absolute;inset:3px;
+     background:linear-gradient(to top right,transparent 46%,#8b9099 46%,#8b9099 54%,transparent 54%),
+                linear-gradient(to bottom right,transparent 46%,#8b9099 46%,#8b9099 54%,transparent 54%)}
+  .quick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 2px}
+  .count{font-size:13px;color:#555;margin-top:8px}
+
+  /* ---------- 表格共用 ---------- */
+  table{border-collapse:collapse;table-layout:fixed;width:100%}
+  td,th{border:1px solid var(--soft);padding:0;text-align:center;font-weight:400;font-size:12px;height:22px}
+  th.rl{background:#f7f8fa;font-size:10px;color:#444;text-align:left;padding-left:5px;width:92px}
+  td.tn{background:#fde9ef;font-weight:600;font-size:12px}
+  td.tn.gone{background:#f1f2f4;color:#99a;position:relative}
+  td.tn.gone::after{content:"";position:absolute;inset:0;
+     background:linear-gradient(to top right,transparent 47%,#555 47%,#555 53%,transparent 53%),
+                linear-gradient(to bottom right,transparent 47%,#555 47%,#555 53%,transparent 53%)}
+  td.lbl{font-size:9px;color:#555;background:#fafbfc}
+  td.gone{background:var(--gone)}
+  td.na{background:#f3f4f6}
+  input.cell{width:100%;height:20px;border:0;background:transparent;text-align:center;
+             font:12px/1 inherit;font-family:inherit;color:var(--ink);padding:0;outline:none}
+  input.cell:focus{background:#dceaff;box-shadow:inset 0 0 0 2px #2f7fe8}
+  input.cell:disabled{background:transparent}
+  td.deep input.cell{color:#b3121c;font-weight:700}
+  td.imp input.cell{color:#13713a;font-weight:700}
+  td.pq{cursor:pointer}
+  td.pq.on{background:var(--mark)}
+  .hdrtbl td{height:30px;font-size:12px}
+  .hdrtbl td.k{background:#f7f8fa;font-size:11px;color:#444;width:92px}
+  .hdrtbl input{width:100%;height:26px;border:0;background:transparent;text-align:center;font:13px inherit;font-family:inherit;outline:none}
+  .hdrtbl input:focus{background:#dceaff}
+  .gap{height:9px;border:0}
+  .stats{margin-top:12px;border:1px solid var(--soft);padding:10px 12px;font-size:12.5px;line-height:2.1}
+  .stats input{width:58px;border:0;border-bottom:1px solid #777;text-align:center;font:13px inherit;font-family:inherit;outline:none;background:transparent}
+  .stats input:focus{background:#dceaff}
+  .stats select{font:12px inherit;font-family:inherit;padding:2px 4px;border:1px solid #ccd;border-radius:4px}
+  .legend{font-size:11.5px;color:#667;margin-top:10px;display:flex;gap:14px;flex-wrap:wrap}
+  .sw{display:inline-block;width:11px;height:11px;border:1px solid #bbb;vertical-align:-1px;margin-right:4px}
+  .score b{font-size:15px}
+
+  /* ---------- 列印 ---------- */
+  @page{ size:A4 landscape; margin:9mm; }
+  @media print{
+    body{background:#fff}
+    #topbar,.panel,.legend,.noprint{display:none!important}
+    main{padding:0;display:block}
+    .sheet{display:block!important;border:0;border-radius:0;padding:0;max-width:none;width:100%}
+    .sheet.skip{display:none!important}
+    .sheet + .sheet{page-break-before:always}
+    h2{font-size:14pt;margin-bottom:6px}
+    h2 small{font-size:8pt}
+    h3{font-size:8pt;margin:9px 0 3px}
+    td,th{border-color:#333;height:17px;font-size:8pt}
+    th.rl{font-size:7pt;background:#fff}
+    td.lbl{font-size:6.5pt}
+    input.cell{height:15px;font-size:8pt}
+    input.cell:focus{background:transparent;box-shadow:none}
+    .hdrtbl td{height:22px;font-size:8.5pt}
+    .hdrtbl input{height:20px;font-size:8.5pt}
+    .stats{font-size:8.5pt;line-height:1.9}
+    .stats input{border-bottom:1px solid #333}
+    td.pq.on{background:var(--mark)!important}
+    td.gone{background:var(--gone)!important}
+    td.tn{background:#fde9ef!important}
+    td.deep input.cell,td.imp input.cell{color:#000;font-weight:400}
+  }
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <strong>牙周病紀錄表</strong>
+  <nav>
+    <button data-go="setup" class="on">① 基本資料・缺牙</button>
+    <button data-go="formA">② 牙周病檢查紀錄表</button>
+    <button data-go="formP">③ 牙菌斑控制紀錄表</button>
+  </nav>
+  <span class="grow"></span>
+  <label><input type="checkbox" id="pA" checked> 印檢查表</label>
+  <label><input type="checkbox" id="pP" checked> 印牙菌斑表</label>
+  <button id="reset">清空全部</button>
+  <button id="print" class="primary">列印 / 另存 PDF</button>
+</div>
+
+<main>
+  <section id="setup" class="panel on">
+    <h3>基本資料</h3>
+    <div class="fields">
+      <div class="fld"><label>患者姓名</label><input id="pName"></div>
+      <div class="fld"><label>身分證字號</label><input id="pId"></div>
+      <div class="fld"><label>性別</label>
+        <select id="pSex"><option value=""></option><option>男</option><option>女</option></select></div>
+      <div class="fld"><label>年齡</label><input id="pAge"></div>
+    </div>
+
+    <h3>缺牙（點齒號打叉，兩張表共用；打叉的牙不列入分母）</h3>
+    <div class="arch-pick">
+      <div class="row" id="pickUp"></div>
+      <div class="row" id="pickLo"></div>
+    </div>
+    <div class="quick">
+      <button data-q="none">全部在齒</button>
+      <button data-q="wisdom">智齒 18/28/38/48 全缺</button>
+      <button data-q="all">全部缺牙</button>
+    </div>
+    <div class="count" id="cnt"></div>
+    <div class="quick" style="margin-top:16px">
+      <button class="primary" data-go="formA">下一步：填牙周病檢查紀錄表 →</button>
+    </div>
+  </section>
+
+  <section id="formA" class="sheet">
+    <h2>牙周病檢查紀錄表（版本A）<small>Periodontal Chart（術前、術後合併填寫）</small></h2>
+    <table class="hdrtbl" id="hdrA"></table>
+    <h3>上顎　18 → 28</h3>
+    <table id="aUp"></table>
+    <h3>下顎　48 → 38</h3>
+    <table id="aLo"></table>
+    <div class="stats" id="aStats"></div>
+    <div class="legend noprint">
+      <span>打完一碼自動跳下一格（右上角可關，要填兩位數時關掉）；方向鍵左右移動、Enter 下一格</span>
+      <span><b style="color:#b3121c">紅字</b>＝PD ≧5mm</span>
+      <span><b style="color:#13713a">綠字</b>＝術後比術前改善 ≧2mm</span>
+      <span>（兩種顏色只是螢幕上的輔助，列印時一律印黑字）</span>
+    </div>
+  </section>
+
+  <section id="formP" class="sheet">
+    <h2>牙菌斑控制紀錄表<small>Plaque Control Record（至少術前、術後各執行一次）</small></h2>
+    <table class="hdrtbl" id="hdrP"></table>
+    <div id="blocks"></div>
+    <div class="legend noprint">
+      <span><span class="sw" style="background:#d8232f"></span>有牙菌斑：點格子，可按住拖曳連塗</span>
+      <span>每顆牙 6 面（頰側 3＋腭/舌側 3），Plaque Score 自動算</span>
+    </div>
+  </section>
+</main>
+
+<script>
+'use strict';
+const UPPER = [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28];
+const LOWER = [48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38];
+/* 表格一律由患者右側排到左側：2x/3x 象限是 近-中-遠，1x/4x 是 遠-中-近 */
+const SURF = t => (t >= 21 && t <= 38) ? ['M','C','D'] : ['D','C','M'];
+/* Furcation 只有臼齒和 14／24；鍵是該牙三格中的位移 */
+const FUR = {18:{0:'D',1:'B',2:'M'}, 17:{0:'D',1:'B',2:'M'}, 16:{0:'D',1:'B',2:'M'},
+             14:{0:'D',2:'M'}, 24:{0:'M',2:'D'},
+             26:{0:'M',1:'B',2:'D'}, 27:{0:'M',1:'B',2:'D'}, 28:{0:'M',1:'B',2:'D'},
+             48:{1:'L',2:'B'}, 47:{1:'L',2:'B'}, 46:{1:'L',2:'B'},
+             36:{0:'B',1:'L'}, 37:{0:'B',1:'L'}, 38:{0:'B',1:'L'}};
+const KEY = 'perio-chart-standalone-v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+
+const emptyA = () => ({pre:{date:'',doctor:''}, post:{date:'',doctor:''},
+                       pd:{}, mob:{}, fur:{}, note:{},
+                       stats:{auto:true, denom:'deep', total:'', deep:'', improved:'', rate:''}});
+const blank = () => ({patient:{name:'',id:'',sex:'',age:''}, missing:[], view:'setup', autoAdv:true,
+                      A:emptyA(), P:{visits:[0,1,2].map(()=>({doctor:'',date:'',marks:[]}))}});
+let S = blank();
+
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(){
+  try{
+    const r = localStorage.getItem(KEY); if(!r) return null;
+    const o = JSON.parse(r);
+    const b = blank();
+    o.patient = Object.assign(b.patient, o.patient || {});
+    o.A = Object.assign(emptyA(), o.A || {});
+    o.A.stats = Object.assign(emptyA().stats, o.A.stats || {});
+    o.P = o.P && o.P.visits ? o.P : b.P;
+    o.missing = o.missing || []; o.view = o.view || 'setup';
+    if(o.autoAdv === undefined) o.autoAdv = true;
+    return o;
+  }catch(e){ return null; }
+}
+
+/* ---------- 版本A 的資料存取 ---------- */
+function pdOf(t){ const k = String(t);
+  if(!S.A.pd[k]) S.A.pd[k] = {pre:{B:['','',''],I:['','','']}, post:{B:['','',''],I:['','','']}};
+  return S.A.pd[k]; }
+function getA(k){
+  const p = k.split('|');
+  if(p[0]==='pd')   return pdOf(p[1])[p[2]][p[3]][+p[4]] || '';
+  if(p[0]==='mob')  return (S.A.mob[p[1]]||{})[p[2]] || '';
+  if(p[0]==='fur')  return ((S.A.fur[p[1]]||{})[p[2]]||{})[p[3]] || '';
+  if(p[0]==='note') return S.A.note[p[1]] || '';
+  return '';
+}
+function setA(k, v){
+  const p = k.split('|');
+  if(p[0]==='pd')   pdOf(p[1])[p[2]][p[3]][+p[4]] = v;
+  else if(p[0]==='mob'){ (S.A.mob[p[1]] = S.A.mob[p[1]] || {pre:'',post:''})[p[2]] = v; }
+  else if(p[0]==='fur'){ const f = S.A.fur[p[1]] = S.A.fur[p[1]] || {pre:{},post:{}}; (f[p[2]] = f[p[2]]||{})[p[3]] = v; }
+  else if(p[0]==='note') S.A.note[p[1]] = v;
+}
+const num = v => { const n = parseFloat(String(v).trim()); return isNaN(n) ? null : n; };
+
+/* ---------- 缺牙勾選 ---------- */
+function buildPicker(){
+  [['pickUp', UPPER], ['pickLo', LOWER]].forEach(([id, teeth]) => {
+    $(id).innerHTML = teeth.map(t => `<button class="tbtn" data-t="${t}">${t}</button>`).join('');
+  });
+}
+function renderPicker(){
+  const gone = new Set(S.missing);
+  document.querySelectorAll('.tbtn').forEach(b => b.classList.toggle('gone', gone.has(+b.dataset.t)));
+  const n = 32 - S.missing.length;
+  $('cnt').textContent = `在齒 ${n} 顆、缺牙 ${S.missing.length} 顆　→　牙菌斑分母 ${n*6} 面`;
+}
+
+/* ---------- 版本A 表格 ---------- */
+const A_ROWS_UP = [['mob','pre','Mobility 術前'],['mob','post','Mobility 術後'],
+                   ['furlbl','',''],['fur','pre','Furcation 術前'],['fur','post','Furcation 術後'],
+                   ['pdB','pre','Buccal PD 術前'],['pdB','post','Buccal PD 術後'],
+                   ['tooth','','Tooth'],
+                   ['pdI','pre','Palatal PD 術前'],['pdI','post','Palatal PD 術後'],
+                   ['note','','Note']];
+const A_ROWS_LO = [['pdI','pre','Lingual PD 術前'],['pdI','post','Lingual PD 術後'],
+                   ['tooth','','Tooth'],
+                   ['pdB','pre','Buccal PD 術前'],['pdB','post','Buccal PD 術後'],
+                   ['fur','pre','Furcation 術前'],['fur','post','Furcation 術後'],['furlbl','',''],
+                   ['mob','pre','Mobility 術前'],['mob','post','Mobility 術後'],
+                   ['note','','Note']];
+
+function buildArchA(tableId, teeth, rows){
+  const lower = teeth === LOWER;
+  let h = '<colgroup><col style="width:92px">' + '<col>'.repeat(48) + '</colgroup>';
+  rows.forEach(([kind, when, label]) => {
+    h += '<tr><th class="rl">' + esc(label) + '</th>';
+    teeth.forEach(t => {
+      if(kind === 'tooth'){ h += `<td class="tn" colspan="3" data-tooth="${t}">${t}</td>`; return; }
+      if(kind === 'furlbl'){
+        SURF(t).forEach((sf, i) => {
+          const s = (FUR[t] || {})[i];
+          h += `<td class="lbl" data-t="${t}">${s || ''}</td>`;
+        });
+        return;
+      }
+      if(kind === 'mob' || kind === 'note'){
+        const k = kind === 'note' ? `note|${t}` : `mob|${t}|${when}`;
+        h += `<td colspan="3" data-t="${t}"><input class="cell" data-k="${k}" maxlength="${kind==='note'?12:3}"`
+           + (kind === 'note' ? '' : ' data-adv="1"') + ' spellcheck="false"></td>';
+        return;
+      }
+      const side = kind === 'pdB' ? 'B' : 'I';
+      SURF(t).forEach((sf, i) => {
+        if(kind === 'fur'){
+          const site = (FUR[t] || {})[i];
+          if(!site){ h += `<td class="na" data-t="${t}"></td>`; return; }
+          h += `<td data-t="${t}"><input class="cell" data-k="fur|${t}|${when}|${i}" maxlength="3" data-adv="1" spellcheck="false"></td>`;
+          return;
+        }
+        const face = side === 'B' ? '頰側' : (lower ? '舌側' : '腭側');
+        const pos = ({M:'近心',C:'中央',D:'遠心'})[sf];
+        h += `<td data-t="${t}"><input class="cell" data-k="pd|${t}|${when}|${side}|${i}" maxlength="3" data-adv="1"`
+           + ` title="${t} ${face}${pos} PD ${when==='pre'?'術前':'術後'}" spellcheck="false"></td>`;
+      });
+    });
+    h += '</tr>';
+  });
+  $(tableId).innerHTML = h;
+}
+
+function buildHdrA(){
+  const f = (k, w) => `<td class="k">${k}</td><td><input id="${w}" spellcheck="false"></td>`;
+  $('hdrA').innerHTML =
+    '<colgroup>' + '<col style="width:92px"><col>'.repeat(4) + '</colgroup>' +
+    '<tr>' + f('患者姓名<br>Name','hName') + f('身分證字號<br>ID','hId') +
+             f('術前日期','aPreDate') + f('術前<br>醫師姓名','aPreDoc') + '</tr>' +
+    '<tr>' + f('性別<br>Sex','hSex') + f('年齡<br>Age','hAge') +
+             f('術後日期','aPostDate') + f('術後<br>醫師姓名','aPostDoc') + '</tr>';
+  $('aStats').innerHTML =
+    'Note：治療前總齒數 <input id="stTotal">；治療前囊袋≧5mm齒數 <input id="stDeep"><br>' +
+    '治療後至少一個部位改善2mm齒數 <input id="stImp">；改善率 <input id="stRate"> %' +
+    '<span class="noprint">　分母 <select id="stDenom">' +
+    '<option value="deep">囊袋≧5mm齒數</option><option value="total">總齒數</option></select>' +
+    ' <label><input type="checkbox" id="stAuto" checked> 自動計算</label></span>';
+}
+
+/* ---------- 牙菌斑表 ---------- */
+function buildHdrP(){
+  const f = (k, w) => `<td class="k">${k}</td><td><input id="${w}" spellcheck="false"></td>`;
+  $('hdrP').innerHTML =
+    '<colgroup>' + '<col style="width:92px"><col>'.repeat(4) + '</colgroup>' +
+    '<tr>' + f('患者姓名<br>Name','hName2') + f('身分證字號<br>ID','hId2') +
+             f('性別<br>Sex','hSex2') + f('年齡<br>Age','hAge2') + '</tr>';
+}
+function archP(b, teeth, outerLbl, innerLbl){
+  const lower = teeth === LOWER;
+  let h = '<table><colgroup><col style="width:92px">' + '<col>'.repeat(48) + '</colgroup>';
+  const row = (side, label) => {
+    let r = '<tr><th class="rl">' + label + '</th>';
+    teeth.forEach(t => SURF(t).forEach(sf => {
+      r += `<td class="pq" data-t="${t}" data-k="${b}|${t}|${side}|${sf}"></td>`;
+    }));
+    return r + '</tr>';
+  };
+  h += row(lower ? 'I' : 'B', outerLbl);
+  h += '<tr><th class="rl">Tooth</th>' + teeth.map(t => `<td class="tn" colspan="3" data-tooth="${t}">${t}</td>`).join('') + '</tr>';
+  h += row(lower ? 'B' : 'I', innerLbl);
+  return h + '</table>';
+}
+function buildBlocks(){
+  let h = '';
+  for(let b = 0; b < 3; b++){
+    h += '<div class="blk">' +
+      `<table class="hdrtbl"><colgroup><col style="width:92px"><col><col style="width:92px"><col><col style="width:230px"><col style="width:70px"><col style="width:26px"></colgroup>` +
+      `<tr><td class="k">醫師姓名</td><td><input id="pDoc${b}" spellcheck="false"></td>` +
+      `<td class="k">執行日期</td><td><input id="pDate${b}" spellcheck="false"></td>` +
+      `<td>Plaque Score（牙菌斑指數）=</td><td id="pScore${b}"></td><td>%</td></tr></table>` +
+      archP(b, UPPER, 'Buccal', 'Palatal') +
+      '<table><tr><td class="gap"></td></tr></table>' +
+      archP(b, LOWER, 'Linqual', 'Buccal') +
+      (b < 2 ? '<table><tr><td class="gap"></td></tr></table><table><tr><td class="gap"></td></tr></table>' : '') +
+      '</div>';
+  }
+  $('blocks').innerHTML = h;
+}
+
+/* ---------- 畫面更新 ---------- */
+function renderAll(){
+  const gone = new Set(S.missing);
+  /* 基本資料（兩張表都要） */
+  const p = S.patient;
+  [['hName','name'],['hId','id'],['hSex','sex'],['hAge','age'],
+   ['hName2','name'],['hId2','id'],['hSex2','sex'],['hAge2','age']].forEach(([id,k]) => { if($(id)) $(id).value = p[k] || ''; });
+  $('pName').value = p.name || ''; $('pId').value = p.id || '';
+  $('pSex').value = p.sex || ''; $('pAge').value = p.age || '';
+  $('aPreDate').value = S.A.pre.date; $('aPreDoc').value = S.A.pre.doctor;
+  $('aPostDate').value = S.A.post.date; $('aPostDoc').value = S.A.post.doctor;
+
+  document.querySelectorAll('td.tn').forEach(td => td.classList.toggle('gone', gone.has(+td.dataset.tooth)));
+  document.querySelectorAll('#formA td[data-t]').forEach(td => {
+    const out = gone.has(+td.dataset.t);
+    td.classList.toggle('gone', out);
+    const inp = td.querySelector('input');
+    if(inp){ inp.disabled = out; if(out) inp.value = ''; }
+    td.classList.remove('deep','imp');
+  });
+  document.querySelectorAll('#formA input.cell').forEach(inp => {
+    if(inp.disabled) return;
+    inp.value = getA(inp.dataset.k);
+    const q = inp.dataset.k.split('|');
+    if(q[0] !== 'pd') return;
+    const t = +q[1], pre = num(pdOf(t)['pre'][q[3]][+q[4]]), post = num(pdOf(t)['post'][q[3]][+q[4]]);
+    const self = num(inp.value), td = inp.parentElement;
+    if(self !== null && self >= 5) td.classList.add('deep');
+    if(q[2] === 'post' && pre !== null && post !== null && pre - post >= 2){ td.classList.remove('deep'); td.classList.add('imp'); }
+  });
+
+  /* 牙菌斑 */
+  S.P.visits.forEach((v, b) => {
+    $('pDoc'+b).value = v.doctor; $('pDate'+b).value = v.date;
+    const mk = new Set(v.marks);
+    let n = 0;
+    document.querySelectorAll(`td.pq[data-k^="${b}|"]`).forEach(td => {
+      const out = gone.has(+td.dataset.t);
+      td.classList.toggle('gone', out);
+      const on = !out && mk.has(td.dataset.k);
+      td.classList.toggle('on', on);
+      if(on) n++;
+    });
+    const tot = (32 - S.missing.length) * 6;
+    const used = v.date.trim() || v.doctor.trim() || v.marks.length;   // 沒用到的區塊留白，不要印成 0%
+    $('pScore'+b).textContent = (used && tot) ? (n/tot*100).toFixed(1) : '';
+  });
+  statsA();
+  renderPicker();
+}
+
+function statsA(){
+  const gone = new Set(S.missing), st = S.A.stats;
+  let total = 32 - S.missing.length, deep = 0, improved = 0;
+  [...UPPER, ...LOWER].filter(t => !gone.has(t)).forEach(t => {
+    const pd = pdOf(t); let d = false, im = false;
+    ['B','I'].forEach(side => [0,1,2].forEach(i => {
+      const a = num(pd.pre[side][i]), b = num(pd.post[side][i]);
+      if(a !== null){ if(a >= 5) d = true; if(b !== null && a - b >= 2) im = true; }
+    }));
+    if(d) deep++; if(im) improved++;
+  });
+  if(st.auto){
+    st.total = String(total); st.deep = String(deep); st.improved = String(improved);
+    const base = st.denom === 'deep' ? deep : total;
+    st.rate = base ? (improved / base * 100).toFixed(1) : '0.0';
+  }
+  $('stTotal').value = st.total; $('stDeep').value = st.deep;
+  $('stImp').value = st.improved; $('stRate').value = st.rate;
+  $('stDenom').value = st.denom; $('stAuto').checked = st.auto;
+  ['stTotal','stDeep','stImp','stRate'].forEach(id => $(id).readOnly = st.auto);
+  $('stDenom').disabled = !st.auto;
+}
+
+/* ---------- 事件 ---------- */
+function show(v){
+  S.view = v; save();
+  ['setup','formA','formP'].forEach(x => $(x).classList.toggle('on', x === v));
+  document.querySelectorAll('[data-go]').forEach(b => b.classList.toggle('on', b.dataset.go === v && b.closest('nav')));
+  window.scrollTo(0,0);
+}
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]'); if(go) return show(go.dataset.go);
+  const q = e.target.closest('[data-q]');
+  if(q){
+    S.missing = q.dataset.q === 'none' ? [] : q.dataset.q === 'wisdom' ? [18,28,38,48] : [...UPPER,...LOWER];
+    renderAll(); save(); return;
+  }
+  const tb = e.target.closest('.tbtn'), tn = e.target.closest('td.tn');
+  const t = tb ? +tb.dataset.t : tn ? +tn.dataset.tooth : null;
+  if(t !== null){
+    const i = S.missing.indexOf(t);
+    i < 0 ? S.missing.push(t) : S.missing.splice(i,1);
+    renderAll(); save();
+  }
+});
+
+/* 牙菌斑：點與拖曳 */
+let painting = null, lastPt = null;
+function paint(td){
+  if(painting === null || td.classList.contains('gone')) return;
+  const b = td.dataset.k.split('|')[0], v = S.P.visits[+b], k = td.dataset.k, i = v.marks.indexOf(k);
+  if(painting && i < 0) v.marks.push(k);
+  if(!painting && i >= 0) v.marks.splice(i,1);
+  td.classList.toggle('on', painting);
+  renderAll();
+}
+document.addEventListener('pointerdown', e => {
+  const td = e.target.closest('td.pq'); if(!td) return;
+  e.preventDefault();
+  painting = !td.classList.contains('on'); lastPt = {x:e.clientX, y:e.clientY};
+  paint(td); save();
+});
+document.addEventListener('pointermove', e => {
+  if(painting === null || e.buttons !== 1) return;
+  const a = lastPt || {x:e.clientX, y:e.clientY}, dx = e.clientX - a.x, dy = e.clientY - a.y;
+  const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / 5));
+  for(let i = 1; i <= steps; i++){
+    const el = document.elementFromPoint(a.x + dx*i/steps, a.y + dy*i/steps);
+    const td = el && el.closest && el.closest('td.pq');
+    if(td) paint(td);
+  }
+  lastPt = {x:e.clientX, y:e.clientY};
+});
+document.addEventListener('pointerup', () => { if(painting !== null){ painting = null; lastPt = null; save(); } });
+
+/* 輸入 */
+const advList = () => [...document.querySelectorAll('#formA input[data-adv]:not(:disabled)')];
+document.addEventListener('input', e => {
+  const el = e.target, id = el.id;
+  if(id === 'pName' || id === 'pId' || id === 'pSex' || id === 'pAge'){
+    S.patient[{pName:'name', pId:'id', pSex:'sex', pAge:'age'}[id]] = el.value; renderAll(); save(); return;
+  }
+  if(/^h(Name|Id|Sex|Age)2?$/.test(id)){
+    S.patient[id.replace(/^h|2$/g,'').toLowerCase()] = el.value; renderAll(); save(); return;
+  }
+  if(id === 'aPreDate')  { S.A.pre.date = el.value; save(); return; }
+  if(id === 'aPreDoc')   { S.A.pre.doctor = el.value; save(); return; }
+  if(id === 'aPostDate') { S.A.post.date = el.value; save(); return; }
+  if(id === 'aPostDoc')  { S.A.post.doctor = el.value; save(); return; }
+  let m = id.match(/^pDoc(\d)$/);  if(m){ S.P.visits[+m[1]].doctor = el.value; save(); return; }
+  m = id.match(/^pDate(\d)$/);     if(m){ S.P.visits[+m[1]].date = el.value; save(); return; }
+  if(/^st(Total|Deep|Imp|Rate)$/.test(id)){
+    S.A.stats[{stTotal:'total', stDeep:'deep', stImp:'improved', stRate:'rate'}[id]] = el.value; save(); return;
+  }
+  if(el.classList.contains('cell') && el.dataset.k){
+    setA(el.dataset.k, el.value.trim()); save(); renderAll();
+    if(el.dataset.adv && S.autoAdv && el.value.trim().length >= 1){
+      const list = advList(), i = list.indexOf(el);
+      if(i >= 0 && i < list.length - 1){ list[i+1].focus(); list[i+1].select(); }
+    }
+  }
+});
+document.addEventListener('keydown', e => {
+  const el = e.target;
+  if(!el.classList || !el.classList.contains('cell')) return;
+  const list = advList(), i = list.indexOf(el);
+  const go = j => { if(list[j]){ list[j].focus(); list[j].select(); e.preventDefault(); } };
+  if(e.key === 'ArrowRight' || e.key === 'Enter') go(i+1);
+  else if(e.key === 'ArrowLeft') go(i-1);
+  else if(e.key === 'Backspace' && !el.value && i > 0) go(i-1);
+});
+document.addEventListener('focusin', e => { if(e.target.classList && e.target.classList.contains('cell')) e.target.select(); });
+
+/* 列印 */
+$('print').onclick = () => {
+  document.activeElement && document.activeElement.blur();
+  $('formA').classList.toggle('skip', !$('pA').checked);
+  $('formP').classList.toggle('skip', !$('pP').checked);
+  if(!$('pA').checked && !$('pP').checked) return alert('至少要勾一張表才能列印。');
+  window.print();
+};
+let armed = false;
+$('reset').onclick = () => {
+  if(!armed){ armed = true; $('reset').textContent = '確定清空？再按一次'; setTimeout(() => { armed = false; $('reset').textContent = '清空全部'; }, 4000); return; }
+  armed = false; $('reset').textContent = '清空全部';
+  S = blank(); renderAll(); save(); show('setup');
+};
+
+/* ---------- 起動 ---------- */
+buildPicker();
+buildHdrA();
+buildArchA('aUp', UPPER, A_ROWS_UP);
+buildArchA('aLo', LOWER, A_ROWS_LO);
+buildHdrP();
+buildBlocks();
+const prev = load(); if(prev) S = prev;
+/* 自動跳格的開關放在列印選項前面 */
+$('pA').closest('label').insertAdjacentHTML('beforebegin',
+  '<label title="版本A 打完一碼自動跳下一格；要填兩位數就取消"><input type="checkbox" id="autoAdv"> 自動跳格</label>');
+$('autoAdv').checked = S.autoAdv;
+$('autoAdv').onchange = e => { S.autoAdv = e.target.checked; save(); };
+$('stAuto').onchange  = e => { S.A.stats.auto = e.target.checked; statsA(); save(); };
+$('stDenom').onchange = e => { S.A.stats.denom = e.target.value; statsA(); save(); };
+renderAll();
+show(S.view);
+</script>
+</body>
+</html>

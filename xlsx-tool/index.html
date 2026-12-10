@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>牙菌斑控制紀錄表 — 點選填表</title>
+<style>
+  :root{ --mark:#e8313a; --gone:#c9ccd1; --line:#b9bec7; --ink:#1d2228; }
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.5 "PingFang TC","Helvetica Neue",system-ui,sans-serif;color:var(--ink);background:#f4f5f7}
+  header{background:#fff;border-bottom:1px solid #e1e4e8;padding:14px 22px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  h1{font-size:17px;margin:0;font-weight:700}
+  .patient{font-size:13px;color:#555;display:flex;gap:14px;flex-wrap:wrap}
+  .patient b{color:var(--ink)}
+  main{padding:18px 22px 60px;max-width:1280px;margin:0 auto}
+  .card{background:#fff;border:1px solid #e1e4e8;border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px}
+  .tab{padding:7px 16px;border:1px solid #d4d8dd;background:#fff;border-radius:7px;cursor:pointer;font-size:14px}
+  .tab.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .tab .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2fae5a;margin-left:7px;vertical-align:middle}
+  .meta{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px}
+  .fld{display:flex;flex-direction:column;gap:4px}
+  .fld label{font-size:12px;color:#666}
+  .fld input{padding:7px 10px;border:1px solid #d4d8dd;border-radius:6px;font-size:14px;width:170px;font-family:inherit}
+  button{font-family:inherit;font-size:13px;padding:7px 13px;border:1px solid #d4d8dd;background:#fff;border-radius:6px;cursor:pointer}
+  button:hover{background:#f0f2f5}
+  button.primary{background:var(--ink);color:#fff;border-color:var(--ink);font-size:14px;padding:9px 20px}
+  button.primary:hover{opacity:.88;background:var(--ink)}
+  .score{margin-left:auto;text-align:right}
+  .score .big{font-size:30px;font-weight:700;letter-spacing:-.5px}
+  .score .sub{font-size:12px;color:#666}
+  .arch{margin:18px 0 6px}
+  .arch-title{font-size:12px;color:#777;margin-bottom:5px}
+  .grid{display:grid;grid-template-columns:62px repeat(48,1fr);user-select:none;border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .rl{display:flex;align-items:center;justify-content:center;font-size:11px;color:#555;background:#fafbfc;border-right:1px solid var(--line)}
+  .cell{height:26px;border-right:1px solid #e3e6ea;border-bottom:1px solid #eceff2;cursor:pointer;background:#fff}
+  .cell:nth-child(3n+1){border-right:1px solid var(--line)}
+  .cell:hover{background:#ffe9ea}
+  .cell.on{background:var(--mark)}
+  .cell.off{background:var(--gone);cursor:not-allowed}
+  .cell.off:hover{background:var(--gone)}
+  .tn{grid-column:span 3;height:30px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;
+      background:#fdf0f4;border-right:1px solid var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;position:relative}
+  .tn:hover{background:#f7e2e9}
+  .tn.gone{color:#9aa0a8;background:#f2f3f5}
+  .tn.gone::after{content:"";position:absolute;inset:0;
+      background:linear-gradient(to top right,transparent 47.5%,#6b7079 47.5%,#6b7079 52.5%,transparent 52.5%),
+                 linear-gradient(to bottom right,transparent 47.5%,#6b7079 47.5%,#6b7079 52.5%,transparent 52.5%)}
+  .legend{font-size:12px;color:#666;display:flex;gap:16px;align-items:center;margin-top:12px;flex-wrap:wrap}
+  .sw{display:inline-block;width:12px;height:12px;border-radius:2px;vertical-align:-2px;margin-right:5px;border:1px solid #d0d3d8}
+  .bar{display:flex;gap:10px;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid #eceff2;flex-wrap:wrap}
+  .msg{font-size:13px;color:#666}
+  .msg.err{color:#c0392b}
+  .drop{border:2px dashed #ccd1d8;border-radius:10px;padding:26px;text-align:center;color:#666;background:#fff;cursor:pointer}
+  .drop.hot{border-color:var(--ink);background:#f0f2f5}
+  .hide{display:none}
+  .views{display:flex;gap:8px;margin-bottom:14px;border-bottom:1px solid #e8eaed;padding-bottom:12px}
+  .vbtn{padding:8px 16px;border-radius:7px;font-size:14px}
+  .vbtn.on{background:#eef1f5;border-color:#c2c8d0;font-weight:600}
+  .chk{font-size:13px;color:#444;display:flex;align-items:center;gap:6px;padding-bottom:7px}
+  .gridA{display:grid;grid-template-columns:104px repeat(48,1fr);border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff}
+  .gridA .rl{font-size:10.5px;padding:0 5px;justify-content:flex-start;border-bottom:1px solid #eceff2}
+  .gridA input{width:100%;height:23px;border:0;border-right:1px solid #e8ebee;border-bottom:1px solid #eceff2;
+      text-align:center;font:12px/1 inherit;color:var(--ink);background:#fff;padding:0;outline:none}
+  .gridA input:nth-child(3n+1){border-right:1px solid var(--line)}
+  .gridA input:focus{background:#e7f0ff;box-shadow:inset 0 0 0 2px #4b8bf4;position:relative;z-index:2}
+  .gridA input:disabled{background:var(--gone);cursor:not-allowed}
+  .gridA input.wide{grid-column:span 3}
+  .gridA input.na{background:#f6f7f8}
+  .gridA input.deep{background:#ffe2e4;color:#b3121c;font-weight:700}
+  .gridA input.imp{background:#e3f6e8;color:#13713a;font-weight:700}
+  .gridA .sep{grid-column:1/-1;height:3px;background:#f0f2f5}
+  .statsbox{margin-top:16px;padding:14px;border:1px solid #e1e4e8;border-radius:8px;background:#fafbfc;
+      display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap}
+  .statsbox .fld input{width:100px}
+  .statsbox .fld input:disabled{background:#eef0f3;color:#333;font-weight:600}
+  select{padding:7px 9px;border:1px solid #d4d8dd;border-radius:6px;font:14px inherit;font-family:inherit}
+</style>
+</head>
+<body>
+<header>
+  <h1>牙菌斑控制紀錄表</h1>
+  <div class="patient" id="pt"></div>
+</header>
+<main>
+
+  <div class="card" id="loader">
+    <div class="drop" id="drop">
+      把病人的 <b>.xlsx</b> 表格拖進來，或點這裡選檔<br>
+      <span style="font-size:12px;color:#888">會讀出表上的姓名／身分證／年齡；若檔案裡已有缺牙叉記與日期，也會一併載入</span>
+    </div>
+    <input type="file" id="file" accept=".xlsx" class="hide">
+    <div class="msg" id="loadmsg" style="margin-top:10px"></div>
+  </div>
+
+  <div class="card hide" id="work">
+    <div class="views">
+      <button class="vbtn on" data-v="plaque">牙菌斑控制紀錄表</button>
+      <button class="vbtn" data-v="A">牙周病檢查紀錄表（版本A）</button>
+    </div>
+
+    <div id="viewPlaque">
+    <div class="tabs" id="tabs"></div>
+
+    <div class="meta">
+      <div class="fld"><label>醫師姓名</label><input id="doctor" placeholder="王小明"></div>
+      <div class="fld"><label>執行日期（民國）</label><input id="date" placeholder="115.11.03"></div>
+      <button id="today">填今天</button>
+      <div class="score">
+        <div class="big"><span id="pct">0.0</span>%</div>
+        <div class="sub">有牙菌斑 <span id="n">0</span> 面 ／ 可記錄 <span id="tot">192</span> 面（在齒 <span id="teeth">32</span> 顆）</div>
+      </div>
+    </div>
+
+    <div class="arch">
+      <div class="arch-title">上顎　Buccal（頰側）／ Tooth ／ Palatal（腭側）</div>
+      <div class="grid" id="upper"></div>
+    </div>
+    <div class="arch">
+      <div class="arch-title">下顎　Lingual（舌側）／ Tooth ／ Buccal（頰側）</div>
+      <div class="grid" id="lower"></div>
+    </div>
+
+    <div class="legend">
+      <span><span class="sw" style="background:var(--mark)"></span>有牙菌斑（點格子，可按住拖曳連塗）</span>
+      <span><span class="sw" style="background:var(--gone)"></span>缺牙（點齒號打叉，三次共用）</span>
+      <span>每顆牙 6 面：頰側 3 格＋腭/舌側 3 格，由近心到遠心</span>
+    </div>
+
+    </div><!-- /viewPlaque -->
+
+    <div id="viewA" class="hide">
+      <div class="meta">
+        <div class="fld"><label>術前日期（民國）</label><input id="aPreDate" placeholder="民國年.月.日"></div>
+        <div class="fld"><label>術前醫師姓名</label><input id="aPreDoc"></div>
+        <div class="fld"><label>術後日期（民國）</label><input id="aPostDate" placeholder="民國年.月.日"></div>
+        <div class="fld"><label>術後醫師姓名</label><input id="aPostDoc"></div>
+        <button id="aFromPlaque" title="把牙菌斑表第 1、2 次的日期與醫師帶過來">帶入牙菌斑的日期／醫師</button>
+        <label class="chk"><input type="checkbox" id="autoAdv" checked> 打完一碼自動跳下一格</label>
+      </div>
+      <div class="arch">
+        <div class="arch-title">上顎　18 → 28</div>
+        <div class="gridA" id="aUpper"></div>
+      </div>
+      <div class="arch">
+        <div class="arch-title">下顎　48 → 38</div>
+        <div class="gridA" id="aLower"></div>
+      </div>
+      <div class="legend">
+        <span><span class="sw" style="background:#ffe2e4"></span>PD ≧ 5mm</span>
+        <span><span class="sw" style="background:#e3f6e8"></span>術後比術前改善 ≧ 2mm</span>
+        <span>Furcation 只有臼齒和 14／24 有格子；PD ≧10 請把「自動跳格」關掉再打兩位數</span>
+        <span>點齒號＝缺牙（和牙菌斑那張共用）</span>
+      </div>
+      <div class="statsbox">
+        <div class="fld"><label>治療前總齒數</label><input id="stTotal" disabled></div>
+        <div class="fld"><label>治療前囊袋≧5mm齒數</label><input id="stDeep" disabled></div>
+        <div class="fld"><label>治療後至少一部位改善2mm齒數</label><input id="stImp" disabled></div>
+        <div class="fld"><label>改善率的分母</label>
+          <select id="stDenom">
+            <option value="deep">囊袋≧5mm齒數</option>
+            <option value="total">總齒數</option>
+          </select>
+        </div>
+        <div class="fld"><label>改善率 %</label><input id="stRate" disabled></div>
+        <label class="chk"><input type="checkbox" id="stAuto" checked> 自動計算（取消可自己填）</label>
+      </div>
+    </div><!-- /viewA -->
+
+    <div class="bar">
+      <span id="plaqueBtns">
+        <button id="clear">清空這一次</button>
+        <button id="copy">複製上一次的結果</button>
+        <button id="all">這一次全部塗滿</button>
+      </span>
+      <span id="aBtns" class="hide"><button id="aClear">清空版本A</button></span>
+      <span style="flex:1"></span>
+      <button class="primary" id="export">匯出 xlsx</button>
+    </div>
+    <div class="msg" id="msg" style="margin-top:10px"></div>
+  </div>
+
+</main>
+<script src="app.js"></script>
+</body>
+</html>
